@@ -43,6 +43,23 @@
         if (on && !clockPaused) { clockPauseAt = realPerfNow(); clockPaused = true; }
         else if (!on && clockPaused) { clockOffset += realPerfNow() - clockPauseAt; clockPaused = false; }
     }
+    // ---- GPU choice (installed before Unity loads): ask the browser for the high-performance (discrete) GPU when the
+    // game creates its WebGL context, so dual-GPU machines do not run the post passes on the integrated one
+    function preferDiscreteGpu() {
+        var proto = window.HTMLCanvasElement && HTMLCanvasElement.prototype, orig = proto && proto.getContext;
+        if (!orig || orig.__slopeGpu) return;
+        var wrapped = function (type, attrs) {
+            if (/^(webgl2?|experimental-webgl)$/.test(type)) {
+                var a = {}; if (attrs) for (var k in attrs) a[k] = attrs[k];
+                if (!a.powerPreference) a.powerPreference = "high-performance";
+                return orig.call(this, type, a);
+            }
+            return orig.apply(this, arguments);
+        };
+        wrapped.__slopeGpu = true;
+        proto.getContext = wrapped;
+    }
+    try { preferDiscreteGpu(); } catch (e) { /* keep the browser default */ }
 
     // ======================================================================
     // Settings (localStorage, with safe fallbacks)

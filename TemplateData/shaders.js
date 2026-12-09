@@ -293,8 +293,10 @@
             "  float occ = 0.0; vec3 bounce = vec3(0.0);",
             "  vec2 fc = floor(gl_FragCoord.xy) + uP.x * vec2(17.0, 31.0);",
             "  float j1 = ign(fc), j2 = ign(fc.yx + 47.0), j3 = ign(fc + 113.0);",
+            "  float nr = uP.y > 0.5 ? min(uP.y, 8.0) : 8.0;",   // rays per pixel (uP.y; 0 = 8)
             "  for (int r = 0; r < 8; r++) {",
-            "    vec2 rr = vec2(fract(j1 + float(r) * 0.618034), fract((float(r) + j2) / 8.0));",   // stratified over the hemisphere
+            "    if (float(r) >= nr) break;",
+            "    vec2 rr = vec2(fract(j1 + float(r) * 0.618034), fract((float(r) + j2) / nr));",   // stratified over the hemisphere
             "    vec3 D = cosDir(N, rr); float stp = max(0.04, 0.008 * lz); vec3 p = P + N * stp + D * stp * j3;",
             "    for (int i = 0; i < 16; i++) {",
             "      p += D * stp; if (p.z > -uCam.z) break;",
@@ -310,7 +312,7 @@
             "    }",
             "  }",
             "  float fade = 1.0 - smoothstep(0.6 * uCam.w, 0.95 * uCam.w, lz);",
-            "  gl_FragColor = vec4(occ / 8.0 * fade, min(bounce / 8.0, vec3(1.0)) * fade);",
+            "  gl_FragColor = vec4(occ / nr * fade, min(bounce / nr, vec3(1.0)) * fade);",
             "}"
         ].join("\n"),
         rtMix: [
@@ -833,8 +835,11 @@
         var bounces = [], prev = src;
         for (var i = 0; i < rtSteps; i++) {
             var out = (rtSteps - 1 - i) % 2 === 0 ? "lit" : mid;
-            bounces.push({ fs: "rtTrace", in: prev, out: "h1", p: [i >= 3 ? i + 1 : i] },   // jitter seed 3 is the pre-pass's
-                { fs: "rtMix", in: src, in2: "h1", in3: prev, in4: "scene", out: out, p: [aoMix, n ? 1 : 0] });   // p[1]: ray-traced track reflections (lighting modes)
+            // GPU budget: the first bounce casts 8 rays per pixel, later ones (which only add fainter indirect light) 4;
+            // the full-size reflection march runs on the last bounce only (its hit point is the same every bounce)
+            var last = i === rtSteps - 1;
+            bounces.push({ fs: "rtTrace", in: prev, out: "h1", p: [i >= 3 ? i + 1 : i, i === 0 ? 8 : 4] },   // jitter seed 3 is the pre-pass's
+                { fs: "rtMix", in: src, in2: "h1", in3: prev, in4: "scene", out: out, p: [aoMix, n && last ? 1 : 0] });   // p[1]: ray-traced track reflections (lighting modes)
             prev = out;
         }
         c = { id: base.id, name: base.name, dir: base.dir || SUN_DIR, fixedUV: base.fixedUV, failed: false, base: base,
