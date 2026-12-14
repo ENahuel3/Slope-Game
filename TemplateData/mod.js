@@ -1005,9 +1005,10 @@
     function followCamera(frame) {
         var f = heap32(), objects = H.vars.ModCameraOffset;
         if (!f || !varKlass.vec3 || !objects || !objects.length || !(H.vars.ModQCamera && H.vars.ModQCamera.length)) return;
-        var offset = qrot(frame, CAMERA_OFFSET);
+        var pov = povCamera(frame);
+        var offset = pov ? pov[0] : qrot(frame, CAMERA_OFFSET);
         objects.forEach(function (a) { var i = (a + 24) >> 2; f[i] = offset[0]; f[i + 1] = offset[1]; f[i + 2] = offset[2]; });
-        writeQuatVar("ModQCamera", qmul(frame, CAMERA_ROTATION));
+        writeQuatVar("ModQCamera", pov ? pov[1] : qmul(frame, CAMERA_ROTATION));
         if (!cameraFollowing || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
         writeFloatVar("ModCameraTick", 0); cameraFollowing = true;
     }
@@ -1087,7 +1088,7 @@
         setSectionDelay(0);                                          // ...and the mod releases one step per frame (the step re-arms before any further update)
         if (playing) resolveRig();
         if (gravityMode === "off" || !playing || !track) {
-            if (playing && cameraFollowing) followCamera([0, 0, 0, 1]);
+            if (playing && (cameraFollowing || (ballPov && ballPos))) followCamera([0, 0, 0, 1]);
             if (gravWritten) writeGravity(0, G0, 0);
             if (autopilot && playing && gravityMode === "off") { trackBall(); if (ballPos) { var wantS = ballPos[0] > 5.6 ? "ArrowLeft" : ballPos[0] < 4.4 ? "ArrowRight" : null; if (wantS !== autoKey) { if (autoKey) keyEvent("keyup", autoKey, autoKey === "ArrowLeft" ? 37 : 39); if (wantS) keyEvent("keydown", wantS, wantS === "ArrowLeft" ? 37 : 39); autoKey = wantS; } } }   // test: straight-lane autopilot
             if (track && gravityMode === "off") { writeSpawnRot(spawnQ(0)); writeQuatVar("ModQ1", spawnQ(0)); writeBlockChoice(0); writeRigQ([0, 0, 0, 1]); parkKillZone(!endOnFall); if (vlen(track.dApplied) > 0) { shiftSpawnBy(v3(track.dApplied, -1)); track.dApplied = [0, 0, 0]; } }
@@ -1154,6 +1155,40 @@
     function syncTrail() {
         if (alwaysTrail === trailSent || !gameRunning || build || restartSeq) return;
         if (setState(SPHERE, alwaysTrail ? "Mod Trail Always On" : "Mod Trail Always Off")) trailSent = alwaysTrail;
+    }
+    // Ball POV (Settings checkbox): the follow camera sits inside the ball and looks retrograde, i.e. back along
+    // the ball's velocity, with the course frame's "up" as its up. The camera rig copies the ball with x clamped
+    // to 3..7 (rigPos), so the offset adds back the difference to sit exactly on the ball.
+    var KEY_POV = "slope-mod.ballPov";
+    var ballPov = lsGet(KEY_POV) === "true", povDir = null;
+    function povLookQ(fw, up) {               // Unity rotation whose +z is fw and +y is up (fw, up orthonormal)
+        var r = [up[1] * fw[2] - up[2] * fw[1], up[2] * fw[0] - up[0] * fw[2], up[0] * fw[1] - up[1] * fw[0]];
+        var m00 = r[0], m01 = up[0], m02 = fw[0], m10 = r[1], m11 = up[1], m12 = fw[1], m20 = r[2], m21 = up[2], m22 = fw[2];
+        var t = m00 + m11 + m22, s;
+        if (t > 0) { s = 0.5 / Math.sqrt(t + 1); return [(m21 - m12) * s, (m02 - m20) * s, (m10 - m01) * s, 0.25 / s]; }
+        if (m00 > m11 && m00 > m22) { s = 2 * Math.sqrt(1 + m00 - m11 - m22); return [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+        if (m11 > m22) { s = 2 * Math.sqrt(1 + m11 - m00 - m22); return [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]; }
+        s = 2 * Math.sqrt(1 + m22 - m00 - m11); return [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
+    }
+    function povCamera(frame) {               // [offset, rotation] for the follow camera, or null when off
+        if (!ballPov || !ballPos) return null;
+        var up = qrot(frame, N0), sp = Math.sqrt(ballVel[0] * ballVel[0] + ballVel[1] * ballVel[1] + ballVel[2] * ballVel[2]);
+        var back = sp > 2 ? [-ballVel[0] / sp, -ballVel[1] / sp, -ballVel[2] / sp] : [-FWD0[0], -FWD0[1], -FWD0[2]];
+        povDir = povDir ? [povDir[0] * 0.8 + back[0] * 0.2, povDir[1] * 0.8 + back[1] * 0.2, povDir[2] * 0.8 + back[2] * 0.2] : back;
+        var d = vdot(povDir, up), fw = [povDir[0] - up[0] * d, povDir[1] - up[1] * d, povDir[2] - up[2] * d];
+        var n = Math.sqrt(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]);
+        if (n < 0.05) { fw = [-FWD0[0], -FWD0[1], -FWD0[2]]; d = vdot(fw, up); fw = [fw[0] - up[0] * d, fw[1] - up[1] * d, fw[2] - up[2] * d]; n = Math.sqrt(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]) || 1; }
+        fw = [fw[0] / n, fw[1] / n, fw[2] / n];
+        // keep the velocity's pitch (down a slope the view looks back up it), but never past 60 degrees off the plane
+        var pitch = Math.max(-0.85, Math.min(0.85, vdot(povDir, up) / (Math.sqrt(vdot(povDir, povDir)) || 1))), c = Math.sqrt(1 - pitch * pitch);
+        var look = [fw[0] * c + up[0] * pitch, fw[1] * c + up[1] * pitch, fw[2] * c + up[2] * pitch];
+        var camUp = [up[0] * c - fw[0] * pitch, up[1] * c - fw[1] * pitch, up[2] * c - fw[2] * pitch];
+        var rig = rigPos(), off = [ballPos[0] - rig[0] + up[0] * 0.2, ballPos[1] - rig[1] + up[1] * 0.2, ballPos[2] - rig[2] + up[2] * 0.2];
+        return [off, povLookQ(look, camUp)];
+    }
+    function setBallPov(on) {
+        ballPov = !!on; lsSet(KEY_POV, ballPov); povDir = null;
+        var el = document.getElementById("hud-pov"); if (el) el.checked = ballPov;
     }
     function setAlwaysTrail(on) {
         alwaysTrail = !!on; lsSet(KEY_TRAIL, alwaysTrail);
@@ -1637,7 +1672,7 @@
                 modMenu.addEventListener("close", function () { if (modMenu.open) return; menuButton.setAttribute("aria-expanded", "false"); menuButton.focus(); showHud(); });
                 modMenu.addEventListener("click", function (e) { if (e.target === modMenu) { var r = modMenu.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modMenu.close(); } });
             }
-            [["hud-mort", mortEnabled, setMort], ["hud-julien", julienEnabled, setJulien], ["hud-endfall", endOnFall, setEndOnFall], ["hud-trail", alwaysTrail, setAlwaysTrail]].forEach(function (item) {
+            [["hud-mort", mortEnabled, setMort], ["hud-julien", julienEnabled, setJulien], ["hud-endfall", endOnFall, setEndOnFall], ["hud-trail", alwaysTrail, setAlwaysTrail], ["hud-pov", ballPov, setBallPov]].forEach(function (item) {
                 var el = document.getElementById(item[0]); if (!el) return;
                 el.checked = item[1]; el.addEventListener("change", function () { item[2](el.checked); });
             });

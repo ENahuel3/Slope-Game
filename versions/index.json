@@ -1,8 +1,8 @@
 {
  "latest": {
-  "title": "Dev edit: Even on my RX 9060XT, ray tracing in this game still only ge",
-  "notes": "Made with the in-game dev mode (job 4629d98dc821).",
-  "date": "2026-12-09"
+  "title": "Dev edit: Add a toggle in Settings that switches to the ball's first p",
+  "notes": "Made with the in-game dev mode (job 7cf5ef75b7ac).",
+  "date": "2026-12-14"
  },
  "versions": [
   {
@@ -1148,6 +1148,13 @@
    "notes": "The root as it was before the dev-mode edit 'Even on my RX 9060XT, ray tracing in this game still only gets around 10fps. Make the ray tracing mo'. Last commit: Dev edit: Add a checkbox in settings that when toggled, the trail behi",
    "date": "2026-11-20",
    "commit": "c5bbaaa"
+  },
+  {
+   "tag": "v151-dev-7cf5ef",
+   "title": "Before dev edit 7cf5ef",
+   "notes": "The root as it was before the dev-mode edit 'Add a toggle in Settings that switches to the ball's first person pov, with the camera aimed towards'. Last commit: Dev edit: Even on my RX 9060XT, ray tracing in this game still only ge",
+   "date": "2026-12-09",
+   "commit": "49d35f8"
   }
  ]
 }
