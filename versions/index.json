@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: Add a toggle in Settings that switches to the ball's first p",
-  "notes": "Made with the in-game dev mode (job 7cf5ef75b7ac).",
+  "title": "Dev edit: The pov toggle still doesn't work. I don't know how to read ",
+  "notes": "Made with the in-game dev mode (job 4fb1bee91bac).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1155,6 +1155,13 @@
    "notes": "The root as it was before the dev-mode edit 'Add a toggle in Settings that switches to the ball's first person pov, with the camera aimed towards'. Last commit: Dev edit: Even on my RX 9060XT, ray tracing in this game still only ge",
    "date": "2026-12-09",
    "commit": "49d35f8"
+  },
+  {
+   "tag": "v152-dev-4fb1be",
+   "title": "Before dev edit 4fb1be",
+   "notes": "The root as it was before the dev-mode edit 'The pov toggle still doesn't work. I don't know how to read code, but does it override the original '. Last commit: Dev edit: Add a toggle in Settings that switches to the ball's first p",
+   "date": "2026-12-14",
+   "commit": "eabe135"
   }
  ]
 }

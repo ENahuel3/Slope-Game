@@ -850,11 +850,16 @@
         var f = heap32(); if (!f) return;
         if (H.ball < 0) {
             for (var i = 0; i < H.ballCands.length; i++) { var a = H.ballCands[i]; if (a < LIVE_MIN) continue; if (Math.abs(f[a] - 5) > 0.05 || Math.abs(f[a + 1] - 10.5) > 0.05 || Math.abs(f[a + 2] + 4) > 0.05) { H.ball = a; note("ball tracked at " + a); break; } }
-            if (H.ball < 0) return;
+            if (H.ball < 0) { povBallFallback(); return; }
         }
-        var now = performance.now();
         var p = [f[H.ball], f[H.ball + 1], f[H.ball + 2]];
-        if (!isFinite(p[0]) || !isFinite(p[1]) || !isFinite(p[2]) || Math.abs(p[0]) > 1e5) { H.ball = -1; return; }
+        if (!isFinite(p[0]) || !isFinite(p[1]) || !isFinite(p[2]) || Math.abs(p[0]) > 1e5) { H.ball = -1; povBallFallback(); return; }
+        setBallSample(p);
+    }
+    // Ball POV backup: when the ball's heap record is not found, take its position from the ball's draw call (coins.js).
+    function povBallFallback() { var p = ballPov && window.SlopeCoins && SlopeCoins.ballPos(); if (p && isFinite(p[0])) setBallSample(p); }
+    function setBallSample(p) {
+        var now = performance.now();
         if (ballPos && ballT) {
             var dx = p[0] - ballPos[0], dy = p[1] - ballPos[1], dz = p[2] - ballPos[2];
             if (dx * dx + dy * dy + dz * dz > 15 * 15) ballVel = [0, 0, 0];                       // teleport (restart)
@@ -1009,7 +1014,9 @@
         var offset = pov ? pov[0] : qrot(frame, CAMERA_OFFSET);
         objects.forEach(function (a) { var i = (a + 24) >> 2; f[i] = offset[0]; f[i + 1] = offset[1]; f[i + 2] = offset[2]; });
         writeQuatVar("ModQCamera", pov ? pov[1] : qmul(frame, CAMERA_ROTATION));
-        if (!cameraFollowing || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
+        // Ball POV overrides the game's own camera: the mod's camera state is re-entered every frame, so no other
+        // camera state (menu, speed-up, restart) can take the view back while POV is on.
+        if (!cameraFollowing || pov || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
         writeFloatVar("ModCameraTick", 0); cameraFollowing = true;
     }
     function writeFloatVar(name, v) { var f = heap32(), objs = H.vars[name]; if (!f || !objs) return; for (var i = 0; i < objs.length; i++) f[(objs[i] + 24) >> 2] = v; }
@@ -1078,7 +1085,7 @@
     function stepTrack(playing) {
         stepBoost();                       // always: a boost left running while the track was not ready blocked every later launch
         applyEndOnFall();                  // always: the saved "End Game on Fall" setting must hold from the first run after a reload
-        if (!trackReady()) return;
+        if (!trackReady()) { if (playing && (ballPov || cameraFollowing)) { povBallFallback(); followCamera([0, 0, 0, 1]); } return; }   // POV needs only the camera variables
         if (playing) trackBall();
         var nowT = performance.now(); if (lastFrameT) frameDt = frameDt * 0.9 + Math.min(0.1, (nowT - lastFrameT) / 1000) * 0.1; lastFrameT = nowT;
         // Release one spawn step per frame during live play, including straight
