@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: The pov toggle still doesn't work. I don't know how to read ",
-  "notes": "Made with the in-game dev mode (job 4fb1bee91bac).",
+  "title": "Dev edit: It works now, but I misunderstood the meaning of retrograde.",
+  "notes": "Made with the in-game dev mode (job 895621c754ff).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1162,6 +1162,13 @@
    "notes": "The root as it was before the dev-mode edit 'The pov toggle still doesn't work. I don't know how to read code, but does it override the original '. Last commit: Dev edit: Add a toggle in Settings that switches to the ball's first p",
    "date": "2026-12-14",
    "commit": "eabe135"
+  },
+  {
+   "tag": "v153-dev-895621",
+   "title": "Before dev edit 895621",
+   "notes": "The root as it was before the dev-mode edit 'It works now, but I misunderstood the meaning of retrograde. I meant to make the camera face where t'. Last commit: Dev edit: The pov toggle still doesn't work. I don't know how to read",
+   "date": "2026-12-14",
+   "commit": "9728705"
   }
  ]
 }

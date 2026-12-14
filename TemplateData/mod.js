@@ -1163,7 +1163,7 @@
         if (alwaysTrail === trailSent || !gameRunning || build || restartSeq) return;
         if (setState(SPHERE, alwaysTrail ? "Mod Trail Always On" : "Mod Trail Always Off")) trailSent = alwaysTrail;
     }
-    // Ball POV (Settings checkbox): the follow camera sits inside the ball and looks retrograde, i.e. back along
+    // Ball POV (Settings checkbox): the follow camera sits inside the ball and looks ahead along
     // the ball's velocity, with the course frame's "up" as its up. The camera rig copies the ball with x clamped
     // to 3..7 (rigPos), so the offset adds back the difference to sit exactly on the ball.
     var KEY_POV = "slope-mod.ballPov";
@@ -1180,13 +1180,13 @@
     function povCamera(frame) {               // [offset, rotation] for the follow camera, or null when off
         if (!ballPov || !ballPos) return null;
         var up = qrot(frame, N0), sp = Math.sqrt(ballVel[0] * ballVel[0] + ballVel[1] * ballVel[1] + ballVel[2] * ballVel[2]);
-        var back = sp > 2 ? [-ballVel[0] / sp, -ballVel[1] / sp, -ballVel[2] / sp] : [-FWD0[0], -FWD0[1], -FWD0[2]];
-        povDir = povDir ? [povDir[0] * 0.8 + back[0] * 0.2, povDir[1] * 0.8 + back[1] * 0.2, povDir[2] * 0.8 + back[2] * 0.2] : back;
+        var ahead = sp > 2 ? [ballVel[0] / sp, ballVel[1] / sp, ballVel[2] / sp] : [FWD0[0], FWD0[1], FWD0[2]];
+        povDir = povDir ? [povDir[0] * 0.8 + ahead[0] * 0.2, povDir[1] * 0.8 + ahead[1] * 0.2, povDir[2] * 0.8 + ahead[2] * 0.2] : ahead;
         var d = vdot(povDir, up), fw = [povDir[0] - up[0] * d, povDir[1] - up[1] * d, povDir[2] - up[2] * d];
         var n = Math.sqrt(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]);
-        if (n < 0.05) { fw = [-FWD0[0], -FWD0[1], -FWD0[2]]; d = vdot(fw, up); fw = [fw[0] - up[0] * d, fw[1] - up[1] * d, fw[2] - up[2] * d]; n = Math.sqrt(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]) || 1; }
+        if (n < 0.05) { fw = [FWD0[0], FWD0[1], FWD0[2]]; d = vdot(fw, up); fw = [fw[0] - up[0] * d, fw[1] - up[1] * d, fw[2] - up[2] * d]; n = Math.sqrt(fw[0] * fw[0] + fw[1] * fw[1] + fw[2] * fw[2]) || 1; }
         fw = [fw[0] / n, fw[1] / n, fw[2] / n];
-        // keep the velocity's pitch (down a slope the view looks back up it), but never past 60 degrees off the plane
+        // keep the velocity's pitch (down a slope the view looks down it), but never past 60 degrees off the plane
         var pitch = Math.max(-0.85, Math.min(0.85, vdot(povDir, up) / (Math.sqrt(vdot(povDir, povDir)) || 1))), c = Math.sqrt(1 - pitch * pitch);
         var look = [fw[0] * c + up[0] * pitch, fw[1] * c + up[1] * pitch, fw[2] * c + up[2] * pitch];
         var camUp = [up[0] * c - fw[0] * pitch, up[1] * c - fw[1] * pitch, up[2] * c - fw[2] * pitch];
