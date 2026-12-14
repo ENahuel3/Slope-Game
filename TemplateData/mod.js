@@ -1106,6 +1106,7 @@
         stepBoost();                       // always: a boost left running while the track was not ready blocked every later launch
         applyEndOnFall();                  // always: the saved "End Game on Fall" setting must hold from the first run after a reload
         if (playing) checkCameraVars();    // always: Ball POV must find its camera variables after a reload too
+        syncCrosshair(playing);
         if (!trackReady()) { if (playing && (ballPov || cameraFollowing)) { povBallFallback(); followCamera([0, 0, 0, 1]); } return; }   // POV needs only the camera variables
         if (playing) trackBall();
         var nowT = performance.now(); if (lastFrameT) frameDt = frameDt * 0.9 + Math.min(0.1, (nowT - lastFrameT) / 1000) * 0.1; lastFrameT = nowT;
@@ -1219,6 +1220,19 @@
     function setBallPov(on) {
         ballPov = !!on; lsSet(KEY_POV, ballPov); povDir = null;
         var el = document.getElementById("hud-pov"); if (el) el.checked = ballPov;
+    }
+    // Ball POV crosshair: a Minecraft-style "+" in the middle of the screen, shown while POV is on during a run.
+    var crosshairEl = null, crosshairOn = false;
+    function syncCrosshair(playing) {
+        var want = !!(ballPov && playing);
+        if (want === crosshairOn) return;
+        crosshairOn = want;
+        if (!crosshairEl) {
+            crosshairEl = document.createElement("div");
+            crosshairEl.className = "pov-crosshair";
+            document.body.appendChild(crosshairEl);
+        }
+        crosshairEl.classList.toggle("on", want);
     }
     function setAlwaysTrail(on) {
         alwaysTrail = !!on; lsSet(KEY_TRAIL, alwaysTrail);

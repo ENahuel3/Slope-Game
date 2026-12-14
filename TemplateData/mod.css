@@ -286,3 +286,10 @@ html, body {
    "download" button under it is not drawn at all (mod.js HIDDEN_TITLE_DRAWS). */
 .lb-title-btn:not(.lb-over-btn), .lb-title-btn:not(.lb-over-btn):hover, .lb-title-btn:not(.lb-over-btn):focus { background: transparent; color: transparent; border-color: transparent; height: calc(var(--u) * 70) !important; }
 .lb-status { font-size: calc(var(--u) * 16); opacity: 0.75; min-height: 1.4em; }
+
+/* Ball POV crosshair (mod.js syncCrosshair) */
+.pov-crosshair { display: none; position: fixed; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; mix-blend-mode: difference; }
+.pov-crosshair.on { display: block; }
+.pov-crosshair::before, .pov-crosshair::after { content: ""; position: absolute; background: #fff; }
+.pov-crosshair::before { left: 9px; top: 0; width: 2px; height: 20px; }
+.pov-crosshair::after { left: 0; top: 9px; width: 20px; height: 2px; }

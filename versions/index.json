@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: The pov works when the page is loaded for the first time in ",
-  "notes": "Made with the in-game dev mode (job 0ad83b84ac54).",
+  "title": "Dev edit: When pov is toggled add a cross hair like in minecraft",
+  "notes": "Made with the in-game dev mode (job 761c273094e8).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1190,6 +1190,13 @@
    "notes": "The root as it was before the dev-mode edit 'The pov works when the page is loaded for the first time in a while, but after reloading it doesn't '. Last commit: Dev edit: The first person camera is not always fixed inside the ball,",
    "date": "2026-12-14",
    "commit": "5288134"
+  },
+  {
+   "tag": "v157-dev-761c27",
+   "title": "Before dev edit 761c27",
+   "notes": "The root as it was before the dev-mode edit 'When pov is toggled add a cross hair like in minecraft'. Last commit: Dev edit: The pov works when the page is loaded for the first time in",
+   "date": "2026-12-14",
+   "commit": "c35a976"
   }
  ]
 }
