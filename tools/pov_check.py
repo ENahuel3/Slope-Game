@@ -4,7 +4,7 @@ Usage: pov_check.py [--port 8771]   (serves the repository itself)
 import argparse, os, subprocess, sys, time, math
 from playwright.sync_api import sync_playwright
 
-ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--port', type=int, default=8771); ap.add_argument('--setup', default='', help='JS run before the first run, e.g. "SlopeMod.setGravity(\'twists\')"'); A = ap.parse_args()
+ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--port', type=int, default=8771); ap.add_argument('--reload', action='store_true', help='turn POV on, reload the page (cached build) and check it holds without touching the toggle'); ap.add_argument('--setup', default='', help='JS run before the first run, e.g. "SlopeMod.setGravity(\'twists\')"'); A = ap.parse_args()
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen([sys.executable, os.path.join(REPO, 'tools', 'serve.py'), str(A.port), '--bind', '127.0.0.1', '--directory', REPO], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -18,10 +18,14 @@ try:
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto('http://127.0.0.1:%d/' % A.port)
         page.wait_for_function("window.SlopeMod && SlopeMod.log().some(l=>/heap \\(/.test(l))", timeout=90000)
+        if A.reload:
+            page.evaluate("localStorage.setItem('slope-mod.ballPov', 'true')")
+            for _ in range(2):
+                page.reload(); page.wait_for_function("window.SlopeMod && SlopeMod.log().some(l=>/heap \\(/.test(l))", timeout=90000)
         if A.setup: page.evaluate(A.setup)
         page.keyboard.press('Enter'); page.wait_for_timeout(1500)
-        for on in (False, True, False, True):
-            page.evaluate("on => { var el = document.getElementById('hud-pov'); el.checked = on; el.dispatchEvent(new Event('change', {bubbles: true})); }", on)
+        for on in ((True,) if A.reload else (False, True, False, True)):
+            if not A.reload: page.evaluate("on => { var el = document.getElementById('hud-pov'); el.checked = on; el.dispatchEvent(new Event('change', {bubbles: true})); }", on)
             page.wait_for_timeout(600); ds = []
             for _ in range(12):
                 v = page.evaluate(SAMPLE)

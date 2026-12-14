@@ -702,7 +702,11 @@
             varKlass.quat = rest.length ? u[rest[0] >> 2] : majorityKlass(qs); }
         if (!varKlass.vec3) {
             var offsets = liveOnly(found.ModCameraOffset || H.vars.ModCameraOffset || []).filter(function (a) {
-                return headerOk(a) && Math.abs(f[(a + 24) >> 2]) < 1e-3 && Math.abs(f[(a + 28) >> 2] - CAMERA_OFFSET[1]) < 1e-3 && Math.abs(f[(a + 32) >> 2] - CAMERA_OFFSET[2]) < 1e-3;
+                if (!headerOk(a)) return false;
+                var x = f[(a + 24) >> 2], y = f[(a + 28) >> 2], z = f[(a + 32) >> 2], len = Math.sqrt(x * x + y * y + z * z);
+                if (Math.abs(x) < 1e-3 && Math.abs(y - CAMERA_OFFSET[1]) < 1e-3 && Math.abs(z - CAMERA_OFFSET[2]) < 1e-3) return true;
+                // a rescan after the mod has written it: the rolled follow offset, or the Ball POV lift (0.2 along up)
+                return Math.abs(len - vlen(CAMERA_OFFSET)) < 1e-2 || Math.abs(len - 0.2) < 1e-2;
             });
             varKlass.vec3 = majorityKlass(offsets);
         }
@@ -795,7 +799,7 @@
     // whatever is still missing, every few seconds, until it is all there.
     var rediscoverTries = 0;
     function rediscoverIfMissing() {
-        var missing = !trackReady() || !(H.vars.zforce && H.vars.zforce.length) || !(H.vars.yforce && H.vars.yforce.length);
+        var missing = !trackReady() || !(H.vars.zforce && H.vars.zforce.length) || !(H.vars.yforce && H.vars.yforce.length) || (ballPov && !cameraVarsLive());
         if (!missing || rediscoverTries >= 40) return;
         rediscoverTries++;
         setTimeout(discoverHeap, 3000);
@@ -1007,6 +1011,22 @@
         var f = heap32(), objs = H.vars[name]; if (!f || !objs) return;
         for (var i = 0; i < objs.length; i++) { var a = (objs[i] + 24) >> 2; f[a] = q[0]; f[a + 1] = q[1]; f[a + 2] = q[2]; f[a + 3] = q[3]; }
     }
+    // Ball POV after a (fast, cached) reload: the one scan can miss the camera variables, and nothing else rescans
+    // for them, so the POV silently did nothing. Check they are live objects and rescan for them when they are not.
+    function cameraVarsLive() {
+        var u = heapU32(), k = varKlass.vec3, o = H.vars.ModCameraOffset, q = H.vars.ModQCamera;
+        if (!u || !k || !o || !o.length || !q || !q.length) return false;
+        return o.every(function (a) { return headerOk(a) && u[a >> 2] === k; }) && q.every(headerOk);
+    }
+    var cameraRescanAt = 0, cameraRescans = 0;
+    function checkCameraVars() {
+        if (!ballPov || discover || cameraVarsLive()) return;
+        var now = performance.now(); if (now < cameraRescanAt || cameraRescans >= 40) return;
+        cameraRescanAt = now + 3000; cameraRescans++;
+        H.vars.ModCameraOffset = []; H.vars.ModQCamera = []; H.vars.ModCameraTick = []; varKlass.vec3 = 0; cameraFollowing = false;
+        note("ball pov: camera variables missing, rescanning");
+        discoverHeap();
+    }
     function followCamera(frame) {
         var f = heap32(), objects = H.vars.ModCameraOffset;
         if (!f || !varKlass.vec3 || !objects || !objects.length || !(H.vars.ModQCamera && H.vars.ModQCamera.length)) return;
@@ -1085,6 +1105,7 @@
     function stepTrack(playing) {
         stepBoost();                       // always: a boost left running while the track was not ready blocked every later launch
         applyEndOnFall();                  // always: the saved "End Game on Fall" setting must hold from the first run after a reload
+        if (playing) checkCameraVars();    // always: Ball POV must find its camera variables after a reload too
         if (!trackReady()) { if (playing && (ballPov || cameraFollowing)) { povBallFallback(); followCamera([0, 0, 0, 1]); } return; }   // POV needs only the camera variables
         if (playing) trackBall();
         var nowT = performance.now(); if (lastFrameT) frameDt = frameDt * 0.9 + Math.min(0.1, (nowT - lastFrameT) / 1000) * 0.1; lastFrameT = nowT;

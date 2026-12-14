@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: The first person camera is not always fixed inside the ball,",
-  "notes": "Made with the in-game dev mode (job ad1c4e6f7335).",
+  "title": "Dev edit: The pov works when the page is loaded for the first time in ",
+  "notes": "Made with the in-game dev mode (job 0ad83b84ac54).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1183,6 +1183,13 @@
    "notes": "The root as it was before the dev-mode edit 'The first person camera is not always fixed inside the ball, and sometimes on the left or right of t'. Last commit: Dev edit: The pov doesn't work again after the last edit.",
    "date": "2026-12-14",
    "commit": "5926a27"
+  },
+  {
+   "tag": "v156-dev-0ad83b",
+   "title": "Before dev edit 0ad83b",
+   "notes": "The root as it was before the dev-mode edit 'The pov works when the page is loaded for the first time in a while, but after reloading it doesn't '. Last commit: Dev edit: The first person camera is not always fixed inside the ball,",
+   "date": "2026-12-14",
+   "commit": "5288134"
   }
  ]
 }
