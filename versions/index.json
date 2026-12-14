@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: The pov doesn't work again after the last edit.",
-  "notes": "Made with the in-game dev mode (job a6a5fc2bc80d).",
+  "title": "Dev edit: The first person camera is not always fixed inside the ball,",
+  "notes": "Made with the in-game dev mode (job ad1c4e6f7335).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1176,6 +1176,13 @@
    "notes": "The root as it was before the dev-mode edit 'The pov doesn't work again after the last edit.'. Last commit: Dev edit: It works now, but I misunderstood the meaning of retrograde.",
    "date": "2026-12-14",
    "commit": "0e18dbc"
+  },
+  {
+   "tag": "v155-dev-ad1c4e",
+   "title": "Before dev edit ad1c4e",
+   "notes": "The root as it was before the dev-mode edit 'The first person camera is not always fixed inside the ball, and sometimes on the left or right of t'. Last commit: Dev edit: The pov doesn't work again after the last edit.",
+   "date": "2026-12-14",
+   "commit": "5926a27"
   }
  ]
 }

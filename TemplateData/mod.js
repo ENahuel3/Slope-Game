@@ -1164,8 +1164,8 @@
         if (setState(SPHERE, alwaysTrail ? "Mod Trail Always On" : "Mod Trail Always Off")) trailSent = alwaysTrail;
     }
     // Ball POV (Settings checkbox): the follow camera sits inside the ball and looks ahead along
-    // the ball's velocity, with the course frame's "up" as its up. The camera rig copies the ball with x clamped
-    // to 3..7 (rigPos), so the offset adds back the difference to sit exactly on the ball.
+    // the ball's velocity, with the course frame's "up" as its up. The camera state reads the Sphere's position
+    // itself each LateUpdate, so the offset is just a lift along "up".
     var KEY_POV = "slope-mod.ballPov";
     var ballPov = lsGet(KEY_POV) === "true", povDir = null;
     function povLookQ(fw, up) {               // Unity rotation whose +z is fw and +y is up (fw, up orthonormal)
@@ -1190,7 +1190,9 @@
         var pitch = Math.max(-0.85, Math.min(0.85, vdot(povDir, up) / (Math.sqrt(vdot(povDir, povDir)) || 1))), c = Math.sqrt(1 - pitch * pitch);
         var look = [fw[0] * c + up[0] * pitch, fw[1] * c + up[1] * pitch, fw[2] * c + up[2] * pitch];
         var camUp = [up[0] * c - fw[0] * pitch, up[1] * c - fw[1] * pitch, up[2] * c - fw[2] * pitch];
-        var rig = rigPos(), off = [ballPos[0] - rig[0] + up[0] * 0.2, ballPos[1] - rig[1] + up[1] * 0.2, ballPos[2] - rig[2] + up[2] * 0.2];
+        // the "Mod follow roll" camera state already reads Sphere's live position natively (patch_camera.py), so the
+        // offset is only the small lift above the ball's centre: adding a ball-minus-rig term shifted the view sideways
+        var off = [up[0] * 0.2, up[1] * 0.2, up[2] * 0.2];
         return [off, povLookQ(look, camUp)];
     }
     function setBallPov(on) {
