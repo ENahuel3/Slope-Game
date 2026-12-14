@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: It works now, but I misunderstood the meaning of retrograde.",
-  "notes": "Made with the in-game dev mode (job 895621c754ff).",
+  "title": "Dev edit: The pov doesn't work again after the last edit.",
+  "notes": "Made with the in-game dev mode (job a6a5fc2bc80d).",
   "date": "2026-12-14"
  },
  "versions": [
@@ -1169,6 +1169,13 @@
    "notes": "The root as it was before the dev-mode edit 'It works now, but I misunderstood the meaning of retrograde. I meant to make the camera face where t'. Last commit: Dev edit: The pov toggle still doesn't work. I don't know how to read",
    "date": "2026-12-14",
    "commit": "9728705"
+  },
+  {
+   "tag": "v154-dev-a6a5fc",
+   "title": "Before dev edit a6a5fc",
+   "notes": "The root as it was before the dev-mode edit 'The pov doesn't work again after the last edit.'. Last commit: Dev edit: It works now, but I misunderstood the meaning of retrograde.",
+   "date": "2026-12-14",
+   "commit": "0e18dbc"
   }
  ]
 }

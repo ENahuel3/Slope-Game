@@ -4,7 +4,7 @@ Usage: pov_check.py [--port 8771]   (serves the repository itself)
 import argparse, os, subprocess, sys, time, math
 from playwright.sync_api import sync_playwright
 
-ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--port', type=int, default=8771); A = ap.parse_args()
+ap = argparse.ArgumentParser(description=__doc__); ap.add_argument('--port', type=int, default=8771); ap.add_argument('--setup', default='', help='JS run before the first run, e.g. "SlopeMod.setGravity(\'twists\')"'); A = ap.parse_args()
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen([sys.executable, os.path.join(REPO, 'tools', 'serve.py'), str(A.port), '--bind', '127.0.0.1', '--directory', REPO], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -18,6 +18,7 @@ try:
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto('http://127.0.0.1:%d/' % A.port)
         page.wait_for_function("window.SlopeMod && SlopeMod.log().some(l=>/heap \\(/.test(l))", timeout=90000)
+        if A.setup: page.evaluate(A.setup)
         page.keyboard.press('Enter'); page.wait_for_timeout(1500)
         for on in (False, True, False, True):
             page.evaluate("on => { var el = document.getElementById('hud-pov'); el.checked = on; el.dispatchEvent(new Event('change', {bubbles: true})); }", on)
@@ -25,9 +26,11 @@ try:
             for _ in range(12):
                 v = page.evaluate(SAMPLE)
                 if not v['st'].get('running'): page.keyboard.press('Enter'); page.wait_for_timeout(1500); continue
-                d = dist(v['c'].get('eye'), v['t'] or v['c'].get('ball'))
+                d = dist(v['c'].get('eye'), v['c'].get('ball'))
+                if on: e, bb = v['c'].get('eye'), v['c'].get('ball'); print('  eye-ball', [round(x - y, 2) for x, y in zip(e, bb)] if e and bb else None, 'x', bb and bb[0], 'vel', v['t'] and page.evaluate('SlopeMod.track().vel'), flush=True)
                 if d is not None: ds.append(d)
                 page.keyboard.press('ArrowLeft' if len(ds) % 2 else 'ArrowRight'); page.wait_for_timeout(120)
+            page.screenshot(path=os.path.join(REPO, 'tools', 'probe_out', 'pov_%s_%d.png' % (on, len(ds))))
             med = sorted(ds)[len(ds) // 2] if ds else None
             print('pov %-5s camera-ball distance median %s (n=%d)' % (on, None if med is None else round(med, 2), len(ds)), flush=True)
             if med is None or (on and med > 0.6) or (not on and med < 1.5): ok = False
