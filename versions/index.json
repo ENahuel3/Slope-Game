@@ -1,8 +1,8 @@
 {
  "latest": {
-  "title": "Dev edit: When pov is toggled add a cross hair like in minecraft",
-  "notes": "Made with the in-game dev mode (job 761c273094e8).",
-  "date": "2026-12-14"
+  "title": "Dev edit: Since you ran out of time last time, just make it so that ty",
+  "notes": "Made with the in-game dev mode (job 2b27207c95a5).",
+  "date": "2026-12-15"
  },
  "versions": [
   {
@@ -1197,6 +1197,13 @@
    "notes": "The root as it was before the dev-mode edit 'When pov is toggled add a cross hair like in minecraft'. Last commit: Dev edit: The pov works when the page is loaded for the first time in",
    "date": "2026-12-14",
    "commit": "c35a976"
+  },
+  {
+   "tag": "v158-dev-2b2720",
+   "title": "Before dev edit 2b2720",
+   "notes": "The root as it was before the dev-mode edit 'Since you ran out of time last time, just make it so that typing freecam pauses the balls position a'. Last commit: Dev edit: When pov is toggled add a cross hair like in minecraft",
+   "date": "2026-12-14",
+   "commit": "838086d"
   }
  ]
 }

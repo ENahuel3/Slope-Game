@@ -534,6 +534,7 @@
     var paused = false, pauseOverlay = null, pauseResumeAudio = false, gameAudioCtx = null;
     function setPaused(on) {
         var M = game && game.Module; on = !!on;
+        if (on && freecam) setFreecam(false);
         if (on === paused || !M || typeof M.pauseMainLoop !== "function") return;
         paused = on;
         if (on) {
@@ -557,6 +558,42 @@
         pauseOverlay.classList.toggle("on", on);
         note(on ? "paused" : "resumed");
     }
+    // ---- freecam (type "freecam" during a run): the game clock stands still, so physics stops and the ball holds its
+    // position, while Unity keeps rendering. The camera is detached from the mod's follow logic and held at a pose the
+    // freecam owns (offset from the ball + world rotation), which later controls can move. Typing it again resumes.
+    var freecam = false, freecamCam = null, FREECAM_WORD = "freecam", fcTyped = "", fcLastT = 0, fcFsBefore = false;
+    function readCameraPose() {
+        var f = heap32(), o = H.vars && H.vars.ModCameraOffset, q = H.vars && H.vars.ModQCamera;
+        if (cameraFollowing && f && o && o.length && q && q.length) {
+            var a = (o[0] + 24) >> 2, b = (q[0] + 24) >> 2;
+            var off = [f[a], f[a + 1], f[a + 2]], rot = [f[b], f[b + 1], f[b + 2], f[b + 3]];
+            if (off.concat(rot).every(isFinite)) return { offset: off, rotation: rot };
+        }
+        return { offset: CAMERA_OFFSET.slice(), rotation: CAMERA_ROTATION.slice() };
+    }
+    function holdFreecam() {
+        var f = heap32(), objs = H.vars && H.vars.ModCameraOffset; if (!f || !freecamCam || !objs || !objs.length) return;
+        var o = freecamCam.offset;
+        objs.forEach(function (a) { var i = (a + 24) >> 2; f[i] = o[0]; f[i + 1] = o[1]; f[i + 2] = o[2]; });
+        writeQuatVar("ModQCamera", freecamCam.rotation);
+        if (!cameraFollowing || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
+        writeFloatVar("ModCameraTick", 0); cameraFollowing = true;
+    }
+    function setFreecam(on) {
+        on = !!on;
+        if (on === freecam || (on && (paused || !gameRunning || build || restartSeq))) return freecam;
+        freecam = on;
+        if (on) {
+            freecamCam = readCameraPose();
+            if (autoKey) { keyEvent("keyup", autoKey, autoKey === "ArrowLeft" ? 37 : 39); autoKey = null; }
+            freezeClock(true);
+        } else {
+            lastLoopT = 0; lastFrameT = 0;
+            freezeClock(false);
+        }
+        note(on ? "freecam on" : "freecam off");
+        return freecam;
+    }
     function frameLoop() {
         if (paused) { requestAnimationFrame(frameLoop); return; }
         frameNo++;
@@ -568,6 +605,7 @@
         lastDraws = draws;
         titleMenu = isTitleMenu(draws);
         overMenu = isOverMenu(frameUi); frameUi = []; uiOrd = 0;
+        if (freecam) { try { holdFreecam(); } catch (e) { /* never break the game loop */ } requestAnimationFrame(frameLoop); return; }
         try { examineFrame(draws); } catch (e) { /* never break the game loop */ }
         try { syncBuilding(); } catch (e) { /* diagnostics only */ }
         try { stepAhead(); } catch (e) { /* never break the game loop */ }
@@ -1680,6 +1718,8 @@
         setAutopilot: function (on) { autopilot = !!on; if (!on && autoKey) { keyEvent("keyup", autoKey, autoKey === "ArrowLeft" ? 37 : 39); autoKey = null; } },
         frameDt: function () { return frameDt; },
         pause: function (on) { setPaused(on === undefined ? !paused : on); return paused; },
+        freecam: function (on) { return setFreecam(on === undefined ? !freecam : on); },   // debug: freeze the ball, free the camera
+        freecamPose: function () { return freecamCam; },                                    // the held camera pose ({offset, rotation}), for future controls
         paused: function () { return paused; },
         isPlaying: function () { return gameRunning && !build && !restartSeq; },
         speed: function () { return Math.sqrt(ballVel[0] * ballVel[0] + ballVel[1] * ballVel[1] + ballVel[2] * ballVel[2]); },
@@ -1762,8 +1802,22 @@
                 var ae = document.activeElement;
                 if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA" || (ae.closest && ae.closest("#edit-panel")))) return;
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
+                // "freecam" starts with F (fullscreen) and R (restart): R right after F does not restart, and the
+                // fullscreen toggle from that F is undone when the word completes
+                var fk = e.key && e.key.length === 1 ? e.key.toLowerCase() : "", fnow = realPerfNow();
+                if (fk) {
+                    if (fnow - fcLastT > 1500) fcTyped = "";
+                    fcLastT = fnow; fcTyped += fk;
+                    if (FREECAM_WORD.indexOf(fcTyped) !== 0) fcTyped = fk === "f" ? "f" : "";
+                    if (fcTyped === "f") fcFsBefore = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                    if (fcTyped === FREECAM_WORD) {
+                        fcTyped = "";
+                        if (!!(document.fullscreenElement || document.webkitFullscreenElement) !== fcFsBefore) toggleFullscreen();
+                        setFreecam(!freecam); return;
+                    }
+                }
                 if (e.key === "f" || e.key === "F") toggleFullscreen();
-                else if (e.key === "r" || e.key === "R") { if (paused) setPaused(false); requestRestart(false); }
+                else if (e.key === "r" || e.key === "R") { if (fcTyped === "fr") return; if (freecam) setFreecam(false); if (paused) setPaused(false); requestRestart(false); }
                 else if (e.key === "t" || e.key === "T") setPaused(!paused);
             });
             window.addEventListener("blur", function () { /* keep the player's choice: no auto-resume, no auto-pause */ });
