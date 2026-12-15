@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: In freecam, make it so that while holding right click to mov",
-  "notes": "Made with the in-game dev mode (job c7f0a341b846).",
+  "title": "Dev edit: In freecam, right now going into freecam pauses the ball. In",
+  "notes": "Made with the in-game dev mode (job 192ea5e2142f).",
   "date": "2026-12-15"
  },
  "versions": [
@@ -1239,6 +1239,13 @@
    "notes": "The root as it was before the dev-mode edit 'In freecam, make it so that while holding right click to move the camera hides the mouse until right'. Last commit: Dev edit: In freecam, make it so that holding left shift makes you mov",
    "date": "2026-12-15",
    "commit": "d754f83"
+  },
+  {
+   "tag": "v164-dev-192ea5",
+   "title": "Before dev edit 192ea5",
+   "notes": "The root as it was before the dev-mode edit 'In freecam, right now going into freecam pauses the ball. Instead, make it so that freecam only paus'. Last commit: Dev edit: In freecam, make it so that while holding right click to mov",
+   "date": "2026-12-15",
+   "commit": "07ec077"
   }
  ]
 }

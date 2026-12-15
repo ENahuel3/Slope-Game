@@ -580,20 +580,47 @@
         if (!cameraFollowing || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
         writeFloatVar("ModCameraTick", 0); cameraFollowing = true;
     }
-    function setFreecam(on) {
-        on = !!on;
-        if (on === freecam || (on && (paused || !gameRunning || build || restartSeq))) return freecam;
-        freecam = on;
+    // The ball only freezes in freecam when the game was paused (T) as freecam was typed; T then freezes and
+    // unfreezes the ball (game clock + audio) without the pause screen, while the camera stays free.
+    var fcFrozen = false;
+    function setFreecamFrozen(on) {
+        on = !!on; if (on === fcFrozen) return fcFrozen;
+        fcFrozen = on;
         if (on) {
-            freecamCam = readCameraPose();
-            if (autoKey) { keyEvent("keyup", autoKey, autoKey === "ArrowLeft" ? 37 : 39); autoKey = null; }
             freezeClock(true);
+            if (gameAudioCtx && gameAudioCtx.state === "running") gameAudioCtx.suspend();
+            pauseResumeAudio = !!(audioEl && !audioEl.paused); if (pauseResumeAudio) audioEl.pause();
+            if (autoKey) { keyEvent("keyup", autoKey, autoKey === "ArrowLeft" ? 37 : 39); autoKey = null; }
         } else {
+            if (gameAudioCtx && gameAudioCtx.state === "suspended") gameAudioCtx.resume();
+            if (pauseResumeAudio && audioEl) { var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+            pauseResumeAudio = false;
             lastLoopT = 0; lastFrameT = 0;
             freezeClock(false);
         }
+        note(on ? "freecam: ball frozen" : "freecam: ball running");
+        return fcFrozen;
+    }
+    function setFreecam(on) {
+        on = !!on;
+        if (on === freecam || (on && (!gameRunning || build || restartSeq))) return freecam;
+        var M = game && game.Module;
+        if (on && paused && !(M && typeof M.resumeMainLoop === "function")) return freecam;
+        freecam = on;
+        if (on) {
+            freecamCam = readCameraPose();
+            if (paused) {
+                // leave the pause silently: Unity renders again, but the clock and audio stay frozen
+                paused = false; fcFrozen = true;
+                if (pauseOverlay) pauseOverlay.classList.remove("on");
+                lastLoopT = 0; lastFrameT = 0;
+                M.resumeMainLoop();
+            } else fcFrozen = false;
+        } else {
+            setFreecamFrozen(false);
+        }
         setFcDrag(false); clearFreecamKeys(); fcMoveT = 0;
-        note(on ? "freecam on" : "freecam off");
+        note(on ? "freecam on" + (fcFrozen ? " (ball frozen)" : "") : "freecam off");
         return freecam;
     }
     // freecam mouse look: hold the right button and drag to turn the camera (yaw about world up, pitch about the
@@ -663,11 +690,17 @@
         lastDraws = draws;
         titleMenu = isTitleMenu(draws);
         overMenu = isOverMenu(frameUi); frameUi = []; uiOrd = 0;
-        if (freecam) { try { holdFreecam(); } catch (e) { /* never break the game loop */ } requestAnimationFrame(frameLoop); return; }
+        if (freecam && fcFrozen) { try { holdFreecam(); } catch (e) { /* never break the game loop */ } requestAnimationFrame(frameLoop); return; }
         try { examineFrame(draws); } catch (e) { /* never break the game loop */ }
         try { syncBuilding(); } catch (e) { /* diagnostics only */ }
         try { stepAhead(); } catch (e) { /* never break the game loop */ }
         try { stepTrack(gameRunning && !build && !restartSeq); } catch (e) { if (!trackDebug.err) { trackDebug.err = String(e); note("track error: " + e); } }
+        // freecam with the ball running: the game plays on, the camera pose written last (after the follow camera) wins;
+        // the run ending or restarting leaves freecam
+        if (freecam) {
+            if (!gameRunning || build || restartSeq) setFreecam(false);
+            else { try { holdFreecam(); } catch (e) { /* never break the game loop */ } }
+        }
         requestAnimationFrame(frameLoop);
     }
     requestAnimationFrame(frameLoop);   // registered before Unity's loop, so it runs first each frame
@@ -1876,7 +1909,7 @@
                 }
                 if (e.key === "f" || e.key === "F") toggleFullscreen();
                 else if (e.key === "r" || e.key === "R") { if (fcTyped === "fr") return; if (freecam) setFreecam(false); if (paused) setPaused(false); requestRestart(false); }
-                else if (e.key === "t" || e.key === "T") setPaused(!paused);
+                else if (e.key === "t" || e.key === "T") { if (freecam) setFreecamFrozen(!fcFrozen); else setPaused(!paused); }
             });
             window.addEventListener("blur", function () { /* keep the player's choice: no auto-resume, no auto-pause */ });
             ["mousemove", "touchstart"].forEach(function (ev) {
