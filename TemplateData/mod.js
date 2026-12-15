@@ -592,13 +592,18 @@
             lastLoopT = 0; lastFrameT = 0;
             freezeClock(false);
         }
-        fcDrag = false; clearFreecamKeys(); fcMoveT = 0;
+        setFcDrag(false); clearFreecamKeys(); fcMoveT = 0;
         note(on ? "freecam on" : "freecam off");
         return freecam;
     }
     // freecam mouse look: hold the right button and drag to turn the camera (yaw about world up, pitch about the
     // camera's own right axis; Unity is left-handed, so +yaw turns right and +pitch looks down).
     var fcDrag = false, FREECAM_LOOK = 0.25 * Math.PI / 180;   // radians per pixel
+    // while the right button is held for mouse look the cursor is hidden (class on <html>, see .fc-drag in mod.css)
+    function setFcDrag(on) {
+        fcDrag = !!on;
+        document.documentElement.classList.toggle("fc-drag", fcDrag);
+    }
     function turnFreecam(dx, dy) {
         if (!freecamCam || (!dx && !dy)) return;
         var q = freecamCam.rotation;
@@ -623,15 +628,15 @@
     function installFreecamMouse() {
         window.addEventListener("mousedown", function (e) {
             if (!freecam || e.button !== 2) return;
-            fcDrag = true; e.preventDefault(); e.stopPropagation();
+            setFcDrag(true); e.preventDefault(); e.stopPropagation();
         }, true);
         window.addEventListener("mousemove", function (e) {
             if (!freecam || !fcDrag) return;
-            if (!(e.buttons & 2)) { fcDrag = false; return; }
+            if (!(e.buttons & 2)) { setFcDrag(false); return; }
             turnFreecam(e.movementX || 0, e.movementY || 0);
         }, true);
-        window.addEventListener("mouseup", function (e) { if (e.button === 2) fcDrag = false; }, true);
-        window.addEventListener("blur", function () { fcDrag = false; clearFreecamKeys(); });
+        window.addEventListener("mouseup", function (e) { if (e.button === 2) setFcDrag(false); }, true);
+        window.addEventListener("blur", function () { setFcDrag(false); clearFreecamKeys(); });
         window.addEventListener("keydown", function (e) {
             var k = e.key && e.key.toLowerCase(), ae = document.activeElement;
             if (e.code === "ShiftLeft") fcShift = !!freecam;

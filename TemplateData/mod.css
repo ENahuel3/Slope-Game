@@ -293,3 +293,6 @@ html, body {
 .pov-crosshair::before, .pov-crosshair::after { content: ""; position: absolute; background: #fff; }
 .pov-crosshair::before { left: 9px; top: 0; width: 2px; height: 20px; }
 .pov-crosshair::after { left: 0; top: 9px; width: 20px; height: 2px; }
+
+/* freecam: hide the cursor while right-click mouse look is held */
+.fc-drag, .fc-drag * { cursor: none !important; }
