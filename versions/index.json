@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: Ok, now that the ball freezes for freecam, make it so that h",
-  "notes": "Made with the in-game dev mode (job c9e88d592780).",
+  "title": "Dev edit: Now add w and s controls for freecam, w goes in the directio",
+  "notes": "Made with the in-game dev mode (job 422b7d13227c).",
   "date": "2026-12-15"
  },
  "versions": [
@@ -1211,6 +1211,13 @@
    "notes": "The root as it was before the dev-mode edit 'Ok, now that the ball freezes for freecam, make it so that holding right click and dragging turns th'. Last commit: Dev edit: Since you ran out of time last time, just make it so that ty",
    "date": "2026-12-15",
    "commit": "6c32963"
+  },
+  {
+   "tag": "v160-dev-422b7d",
+   "title": "Before dev edit 422b7d",
+   "notes": "The root as it was before the dev-mode edit 'Now add w and s controls for freecam, w goes in the direction of the camera, and s the opposite.'. Last commit: Dev edit: Ok, now that the ball freezes for freecam, make it so that h",
+   "date": "2026-12-15",
+   "commit": "de9ab0c"
   }
  ]
 }
