@@ -591,9 +591,36 @@
             lastLoopT = 0; lastFrameT = 0;
             freezeClock(false);
         }
+        fcDrag = false;
         note(on ? "freecam on" : "freecam off");
         return freecam;
     }
+    // freecam mouse look: hold the right button and drag to turn the camera (yaw about world up, pitch about the
+    // camera's own right axis; Unity is left-handed, so +yaw turns right and +pitch looks down).
+    var fcDrag = false, FREECAM_LOOK = 0.25 * Math.PI / 180;   // radians per pixel
+    function turnFreecam(dx, dy) {
+        if (!freecamCam || (!dx && !dy)) return;
+        var q = freecamCam.rotation;
+        q = qmul(qaxis([0, 1, 0], dx * FREECAM_LOOK), q);
+        q = qmul(q, qaxis([1, 0, 0], dy * FREECAM_LOOK));
+        var n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+        freecamCam.rotation = [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+    }
+    function installFreecamMouse() {
+        window.addEventListener("mousedown", function (e) {
+            if (!freecam || e.button !== 2) return;
+            fcDrag = true; e.preventDefault(); e.stopPropagation();
+        }, true);
+        window.addEventListener("mousemove", function (e) {
+            if (!freecam || !fcDrag) return;
+            if (!(e.buttons & 2)) { fcDrag = false; return; }
+            turnFreecam(e.movementX || 0, e.movementY || 0);
+        }, true);
+        window.addEventListener("mouseup", function (e) { if (e.button === 2) fcDrag = false; }, true);
+        window.addEventListener("blur", function () { fcDrag = false; });
+        window.addEventListener("contextmenu", function (e) { if (freecam) e.preventDefault(); }, true);
+    }
+    installFreecamMouse();
     function frameLoop() {
         if (paused) { requestAnimationFrame(frameLoop); return; }
         frameNo++;

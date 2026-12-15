@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: Since you ran out of time last time, just make it so that ty",
-  "notes": "Made with the in-game dev mode (job 2b27207c95a5).",
+  "title": "Dev edit: Ok, now that the ball freezes for freecam, make it so that h",
+  "notes": "Made with the in-game dev mode (job c9e88d592780).",
   "date": "2026-12-15"
  },
  "versions": [
@@ -1204,6 +1204,13 @@
    "notes": "The root as it was before the dev-mode edit 'Since you ran out of time last time, just make it so that typing freecam pauses the balls position a'. Last commit: Dev edit: When pov is toggled add a cross hair like in minecraft",
    "date": "2026-12-14",
    "commit": "838086d"
+  },
+  {
+   "tag": "v159-dev-c9e88d",
+   "title": "Before dev edit c9e88d",
+   "notes": "The root as it was before the dev-mode edit 'Ok, now that the ball freezes for freecam, make it so that holding right click and dragging turns th'. Last commit: Dev edit: Since you ran out of time last time, just make it so that ty",
+   "date": "2026-12-15",
+   "commit": "6c32963"
   }
  ]
 }
