@@ -592,7 +592,7 @@
             lastLoopT = 0; lastFrameT = 0;
             freezeClock(false);
         }
-        fcDrag = false; fcKeys.w = fcKeys.s = false; fcMoveT = 0;
+        fcDrag = false; clearFreecamKeys(); fcMoveT = 0;
         note(on ? "freecam on" : "freecam off");
         return freecam;
     }
@@ -607,15 +607,18 @@
         var n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
         freecamCam.rotation = [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
     }
-    // freecam movement: W flies along the camera's view direction (its local +z in Unity), S the opposite;
-    // moves the camera's offset from the (frozen) ball, scaled by real elapsed time.
-    var fcKeys = { w: false, s: false }, fcMoveT = 0, FREECAM_SPEED = 12;   // world units per second
+    // freecam movement: W flies along the camera's view direction (its local +z in Unity), S the opposite,
+    // D strafes along the camera's right (local +x), A to the left; moves the camera's offset from the (frozen)
+    // ball, scaled by real elapsed time. Diagonals are normalised so they are not faster.
+    var fcKeys = { w: false, s: false, a: false, d: false }, fcMoveT = 0, FREECAM_SPEED = 12;   // world units per second
+    function clearFreecamKeys() { fcKeys.w = fcKeys.s = fcKeys.a = fcKeys.d = false; }
     function moveFreecam() {
         var t = realPerfNow(), dt = fcMoveT ? Math.min((t - fcMoveT) / 1000, 0.1) : 0; fcMoveT = t;
-        var dir = (fcKeys.w ? 1 : 0) - (fcKeys.s ? 1 : 0);
-        if (!dir || !dt || !freecamCam) return;
-        var fwd = qrot(freecamCam.rotation, [0, 0, 1]), step = dir * FREECAM_SPEED * dt;
-        freecamCam.offset = vadd(freecamCam.offset, v3(fwd, step));
+        var fz = (fcKeys.w ? 1 : 0) - (fcKeys.s ? 1 : 0), fx = (fcKeys.d ? 1 : 0) - (fcKeys.a ? 1 : 0);
+        if ((!fz && !fx) || !dt || !freecamCam) return;
+        var q = freecamCam.rotation, step = FREECAM_SPEED * dt / Math.hypot(fz, fx);
+        var move = vadd(v3(qrot(q, [0, 0, 1]), fz), v3(qrot(q, [1, 0, 0]), fx));
+        freecamCam.offset = vadd(freecamCam.offset, v3(move, step));
     }
     function installFreecamMouse() {
         window.addEventListener("mousedown", function (e) {
@@ -628,16 +631,16 @@
             turnFreecam(e.movementX || 0, e.movementY || 0);
         }, true);
         window.addEventListener("mouseup", function (e) { if (e.button === 2) fcDrag = false; }, true);
-        window.addEventListener("blur", function () { fcDrag = false; fcKeys.w = fcKeys.s = false; });
+        window.addEventListener("blur", function () { fcDrag = false; clearFreecamKeys(); });
         window.addEventListener("keydown", function (e) {
             var k = e.key && e.key.toLowerCase(), ae = document.activeElement;
-            if (!freecam || (k !== "w" && k !== "s") || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (!freecam || !fcKeys.hasOwnProperty(k) || e.ctrlKey || e.metaKey || e.altKey) return;
             if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA")) return;
             fcKeys[k] = true;
         }, true);
         window.addEventListener("keyup", function (e) {
             var k = e.key && e.key.toLowerCase();
-            if (k === "w" || k === "s") fcKeys[k] = false;
+            if (fcKeys.hasOwnProperty(k)) fcKeys[k] = false;
         }, true);
         window.addEventListener("contextmenu", function (e) { if (freecam) e.preventDefault(); }, true);
     }

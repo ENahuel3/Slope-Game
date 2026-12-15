@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: Now add w and s controls for freecam, w goes in the directio",
-  "notes": "Made with the in-game dev mode (job 422b7d13227c).",
+  "title": "Dev edit: Now add a and d controls for the freecam.",
+  "notes": "Made with the in-game dev mode (job 272b71c82e27).",
   "date": "2026-12-15"
  },
  "versions": [
@@ -1218,6 +1218,13 @@
    "notes": "The root as it was before the dev-mode edit 'Now add w and s controls for freecam, w goes in the direction of the camera, and s the opposite.'. Last commit: Dev edit: Ok, now that the ball freezes for freecam, make it so that h",
    "date": "2026-12-15",
    "commit": "de9ab0c"
+  },
+  {
+   "tag": "v161-dev-272b71",
+   "title": "Before dev edit 272b71",
+   "notes": "The root as it was before the dev-mode edit 'Now add a and d controls for the freecam.'. Last commit: Dev edit: Now add w and s controls for freecam, w goes in the directio",
+   "date": "2026-12-15",
+   "commit": "b62d536"
   }
  ]
 }
