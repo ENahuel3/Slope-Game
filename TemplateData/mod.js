@@ -610,13 +610,13 @@
     // freecam movement: W flies along the camera's view direction (its local +z in Unity), S the opposite,
     // D strafes along the camera's right (local +x), A to the left; moves the camera's offset from the (frozen)
     // ball, scaled by real elapsed time. Diagonals are normalised so they are not faster.
-    var fcKeys = { w: false, s: false, a: false, d: false }, fcMoveT = 0, FREECAM_SPEED = 12;   // world units per second
-    function clearFreecamKeys() { fcKeys.w = fcKeys.s = fcKeys.a = fcKeys.d = false; }
+    var fcKeys = { w: false, s: false, a: false, d: false }, fcMoveT = 0, FREECAM_SPEED = 12, fcShift = false, FREECAM_SHIFT_MUL = 3;   // world units per second; held left Shift = 3x
+    function clearFreecamKeys() { fcKeys.w = fcKeys.s = fcKeys.a = fcKeys.d = fcShift = false; }
     function moveFreecam() {
         var t = realPerfNow(), dt = fcMoveT ? Math.min((t - fcMoveT) / 1000, 0.1) : 0; fcMoveT = t;
         var fz = (fcKeys.w ? 1 : 0) - (fcKeys.s ? 1 : 0), fx = (fcKeys.d ? 1 : 0) - (fcKeys.a ? 1 : 0);
         if ((!fz && !fx) || !dt || !freecamCam) return;
-        var q = freecamCam.rotation, step = FREECAM_SPEED * dt / Math.hypot(fz, fx);
+        var q = freecamCam.rotation, step = FREECAM_SPEED * (fcShift ? FREECAM_SHIFT_MUL : 1) * dt / Math.hypot(fz, fx);
         var move = vadd(v3(qrot(q, [0, 0, 1]), fz), v3(qrot(q, [1, 0, 0]), fx));
         freecamCam.offset = vadd(freecamCam.offset, v3(move, step));
     }
@@ -634,12 +634,14 @@
         window.addEventListener("blur", function () { fcDrag = false; clearFreecamKeys(); });
         window.addEventListener("keydown", function (e) {
             var k = e.key && e.key.toLowerCase(), ae = document.activeElement;
+            if (e.code === "ShiftLeft") fcShift = !!freecam;
             if (!freecam || !fcKeys.hasOwnProperty(k) || e.ctrlKey || e.metaKey || e.altKey) return;
             if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA")) return;
             fcKeys[k] = true;
         }, true);
         window.addEventListener("keyup", function (e) {
             var k = e.key && e.key.toLowerCase();
+            if (e.code === "ShiftLeft") fcShift = false;
             if (fcKeys.hasOwnProperty(k)) fcKeys[k] = false;
         }, true);
         window.addEventListener("contextmenu", function (e) { if (freecam) e.preventDefault(); }, true);

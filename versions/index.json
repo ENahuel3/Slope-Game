@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: Now add a and d controls for the freecam.",
-  "notes": "Made with the in-game dev mode (job 272b71c82e27).",
+  "title": "Dev edit: In freecam, make it so that holding left shift makes you mov",
+  "notes": "Made with the in-game dev mode (job 94e8f6e1b89c).",
   "date": "2026-12-15"
  },
  "versions": [
@@ -1225,6 +1225,13 @@
    "notes": "The root as it was before the dev-mode edit 'Now add a and d controls for the freecam.'. Last commit: Dev edit: Now add w and s controls for freecam, w goes in the directio",
    "date": "2026-12-15",
    "commit": "b62d536"
+  },
+  {
+   "tag": "v162-dev-94e8f6",
+   "title": "Before dev edit 94e8f6",
+   "notes": "The root as it was before the dev-mode edit 'In freecam, make it so that holding left shift makes you move faster with wasd'. Last commit: Dev edit: Now add a and d controls for the freecam.",
+   "date": "2026-12-15",
+   "commit": "864579b"
   }
  ]
 }
