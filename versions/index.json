@@ -1,8 +1,8 @@
 {
  "latest": {
-  "title": "Dev edit: In freecam, right now going into freecam pauses the ball. In",
-  "notes": "Made with the in-game dev mode (job 192ea5e2142f).",
-  "date": "2026-12-15"
+  "title": "Dev edit: In freecam, make it so that when you unpause the game, the c",
+  "notes": "Made with the in-game dev mode (job 0da744b3d3a8).",
+  "date": "2026-12-16"
  },
  "versions": [
   {
@@ -1246,6 +1246,13 @@
    "notes": "The root as it was before the dev-mode edit 'In freecam, right now going into freecam pauses the ball. Instead, make it so that freecam only paus'. Last commit: Dev edit: In freecam, make it so that while holding right click to mov",
    "date": "2026-12-15",
    "commit": "07ec077"
+  },
+  {
+   "tag": "v165-dev-0da744",
+   "title": "Before dev edit 0da744",
+   "notes": "The root as it was before the dev-mode edit 'In freecam, make it so that when you unpause the game, the camera position isn't still relative to t'. Last commit: Dev edit: In freecam, right now going into freecam pauses the ball. In",
+   "date": "2026-12-15",
+   "commit": "9a1929d"
   }
  ]
 }

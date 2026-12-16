@@ -574,11 +574,27 @@
     function holdFreecam() {
         var f = heap32(), objs = H.vars && H.vars.ModCameraOffset; if (!f || !freecamCam || !objs || !objs.length) return;
         moveFreecam();
-        var o = freecamCam.offset;
+        var o = freecamWorldOffset();
         objs.forEach(function (a) { var i = (a + 24) >> 2; f[i] = o[0]; f[i + 1] = o[1]; f[i + 2] = o[2]; });
         writeQuatVar("ModQCamera", freecamCam.rotation);
         if (!cameraFollowing || fsmFloat("ModCameraTick") < 0.5) setState("CameraDummy/Main Camera", "Mod follow roll");
         writeFloatVar("ModCameraTick", 0); cameraFollowing = true;
+    }
+    // freecam stays put in the world: Unity places the camera at ball + offset, so the offset written each frame is
+    // the freecam's offset from where the ball was on entry (its anchor) minus how far the ball has since moved.
+    // This runs before Unity's update, so the ball's next position is predicted from its last per-frame step.
+    function freecamBallRaw() {
+        var f = heap32();
+        if (f && H.ball >= 0) { var p = [f[H.ball], f[H.ball + 1], f[H.ball + 2]]; if (p.every(isFinite) && Math.abs(p[0]) < 1e5) return p; }
+        return ballPos ? ballPos.slice() : null;
+    }
+    function freecamWorldOffset() {
+        var p = freecamBallRaw(), c = freecamCam; if (!p) return c.offset;
+        if (!c.anchor) { c.anchor = p; c.prevBall = p; }
+        var step = c.prevBall ? [p[0] - c.prevBall[0], p[1] - c.prevBall[1], p[2] - c.prevBall[2]] : [0, 0, 0];
+        if (fcFrozen || vlen(step) > 15) step = [0, 0, 0];
+        c.prevBall = p;
+        return [c.offset[0] + c.anchor[0] - p[0] - step[0], c.offset[1] + c.anchor[1] - p[1] - step[1], c.offset[2] + c.anchor[2] - p[2] - step[2]];
     }
     // The ball only freezes in freecam when the game was paused (T) as freecam was typed; T then freezes and
     // unfreezes the ball (game clock + audio) without the pause screen, while the camera stays free.
@@ -608,7 +624,7 @@
         if (on && paused && !(M && typeof M.resumeMainLoop === "function")) return freecam;
         freecam = on;
         if (on) {
-            freecamCam = readCameraPose();
+            freecamCam = readCameraPose(); freecamCam.anchor = null; freecamCam.prevBall = null;
             if (paused) {
                 // leave the pause silently: Unity renders again, but the clock and audio stay frozen
                 paused = false; fcFrozen = true;
@@ -640,8 +656,8 @@
         freecamCam.rotation = [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
     }
     // freecam movement: W flies along the camera's view direction (its local +z in Unity), S the opposite,
-    // D strafes along the camera's right (local +x), A to the left; moves the camera's offset from the (frozen)
-    // ball, scaled by real elapsed time. Diagonals are normalised so they are not faster.
+    // D strafes along the camera's right (local +x), A to the left; moves the camera's offset from the ball's
+    // entry position (see freecamWorldOffset), scaled by real elapsed time. Diagonals are normalised so they are not faster.
     var fcKeys = { w: false, s: false, a: false, d: false }, fcMoveT = 0, FREECAM_SPEED = 12, fcShift = false, FREECAM_SHIFT_MUL = 3;   // world units per second; held left Shift = 3x
     function clearFreecamKeys() { fcKeys.w = fcKeys.s = fcKeys.a = fcKeys.d = fcShift = false; }
     function moveFreecam() {
