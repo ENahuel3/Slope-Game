@@ -1,7 +1,7 @@
 {
  "latest": {
-  "title": "Dev edit: In freecam, make it so that when you unpause the game, the c",
-  "notes": "Made with the in-game dev mode (job 0da744b3d3a8).",
+  "title": "Dev edit: In freecam, when first person is enabled the camera still fo",
+  "notes": "Made with the in-game dev mode (job 3f02af064bb0).",
   "date": "2026-12-16"
  },
  "versions": [
@@ -1253,6 +1253,13 @@
    "notes": "The root as it was before the dev-mode edit 'In freecam, make it so that when you unpause the game, the camera position isn't still relative to t'. Last commit: Dev edit: In freecam, right now going into freecam pauses the ball. In",
    "date": "2026-12-15",
    "commit": "9a1929d"
+  },
+  {
+   "tag": "v166-dev-3f02af",
+   "title": "Before dev edit 3f02af",
+   "notes": "The root as it was before the dev-mode edit 'In freecam, when first person is enabled the camera still follows the ball when it's unpause please '. Last commit: Dev edit: In freecam, make it so that when you unpause the game, the c",
+   "date": "2026-12-16",
+   "commit": "857b050"
   }
  ]
 }

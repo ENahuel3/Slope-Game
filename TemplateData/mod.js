@@ -1173,6 +1173,9 @@
         discoverHeap();
     }
     function followCamera(frame) {
+        // freecam owns the camera (holdFreecam): Ball POV must not rewrite the offset or re-enter the camera state
+        // each frame, or the view snaps back to the ball between freecam's writes
+        if (freecam) return;
         var f = heap32(), objects = H.vars.ModCameraOffset;
         if (!f || !varKlass.vec3 || !objects || !objects.length || !(H.vars.ModQCamera && H.vars.ModQCamera.length)) return;
         var pov = povCamera(frame);
